@@ -1,0 +1,306 @@
+basePath: /
+definitions:
+  dto.CreatePaymentMethodRequest:
+    properties:
+      account_number:
+        minLength: 4
+        type: string
+      is_default:
+        type: boolean
+      provider:
+        type: string
+      type:
+        enum:
+        - card
+        - bank
+        - wallet
+        type: string
+    required:
+    - account_number
+    - provider
+    - type
+    type: object
+  dto.CreatePaymentRequest:
+    properties:
+      amount:
+        type: number
+      currency:
+        type: string
+      description:
+        type: string
+      order_id:
+        type: string
+      payment_method_id:
+        type: string
+    required:
+    - amount
+    - currency
+    - order_id
+    - payment_method_id
+    type: object
+host: localhost:8083
+info:
+  contact: {}
+  description: Payment processing microservice - handles payments, refunds, and payment
+    methods
+  title: Payment Service API
+  version: "1.0"
+paths:
+  /api/v1/payment-methods:
+    post:
+      consumes:
+      - application/json
+      description: Add a new payment method (card, bank, wallet)
+      parameters:
+      - description: Payment method details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePaymentMethodRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a payment method
+      tags:
+      - payment-methods
+  /api/v1/payment-methods/{id}:
+    delete:
+      description: Remove a payment method
+      parameters:
+      - description: Payment Method ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete a payment method
+      tags:
+      - payment-methods
+  /api/v1/payment-methods/user/{userId}:
+    get:
+      description: Get all payment methods for the authenticated user
+      parameters:
+      - description: User ID (UUID)
+        in: path
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get payment methods by user
+      tags:
+      - payment-methods
+  /api/v1/payments:
+    post:
+      consumes:
+      - application/json
+      description: Process a new payment for an order
+      parameters:
+      - description: Payment details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a new payment
+      tags:
+      - payments
+  /api/v1/payments/{id}:
+    get:
+      description: Get a specific payment by its ID
+      parameters:
+      - description: Payment ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get payment by ID
+      tags:
+      - payments
+  /api/v1/payments/{id}/refund:
+    post:
+      description: Refund a completed payment
+      parameters:
+      - description: Payment ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Refund a payment
+      tags:
+      - payments
+  /api/v1/payments/user/{userId}:
+    get:
+      description: Get all payments for the authenticated user
+      parameters:
+      - description: User ID (UUID)
+        in: path
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get payments by user
+      tags:
+      - payments
+securityDefinitions:
+  BearerAuth:
+    description: Enter "Bearer {token}" (include the word Bearer and a space before
+      your token)
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

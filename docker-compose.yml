@@ -1,0 +1,121 @@
+services:
+  # ─── Infrastructure ─────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    network_mode: host
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  # ─── Services ────────────────────────────────────────────
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    network_mode: host
+    environment:
+      SERVER_PORT: "8081"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: godomain
+      DB_PASSWORD: password
+      DB_NAME: mic_auth_db
+      DB_SSLMODE: disable
+      JWT_SECRET_KEY: my-super-secret-jwt-key-change-in-production
+      JWT_ACCESS_EXPIRY_MINUTES: "15"
+      JWT_REFRESH_EXPIRY_HOURS: "168"
+    restart: on-failure
+
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    network_mode: host
+    environment:
+      SERVER_PORT: "8082"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: godomain
+      DB_PASSWORD: password
+      DB_NAME: mic_user_db
+      DB_SSL_MODE: disable
+      JWT_SECRET: my-super-secret-jwt-key-change-in-production
+    restart: on-failure
+
+  payment-service:
+    build:
+      context: ./services/payment-service
+      dockerfile: Dockerfile
+    network_mode: host
+    environment:
+      SERVER_PORT: "8083"
+      GRPC_PORT: "9083"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: godomain
+      DB_PASSWORD: password
+      DB_NAME: mic_payment_db
+      DB_SSL_MODE: disable
+      JWT_SECRET: my-super-secret-jwt-key-change-in-production
+      RABBITMQ_URL: amqp://guest:guest@localhost:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  order-service:
+    build:
+      context: ./services/order-service
+      dockerfile: Dockerfile
+    network_mode: host
+    environment:
+      SERVER_PORT: "8084"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: godomain
+      DB_PASSWORD: password
+      DB_NAME: mic_order_db
+      DB_SSL_MODE: disable
+      JWT_SECRET: my-super-secret-jwt-key-change-in-production
+      PAYMENT_SERVICE_GRPC_ADDR: localhost:9083
+      RABBITMQ_URL: amqp://guest:guest@localhost:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    restart: on-failure
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    network_mode: host
+    environment:
+      SERVER_PORT: "8085"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: godomain
+      DB_PASSWORD: password
+      DB_NAME: mic_notification_db
+      DB_SSL_MODE: disable
+      JWT_SECRET: my-super-secret-jwt-key-change-in-production
+      RABBITMQ_URL: amqp://guest:guest@localhost:5672/
+      SMTP_HOST: ""
+      SMTP_PORT: "587"
+      SMTP_FROM: "noreply@example.com"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  rabbitmq-data:

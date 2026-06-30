@@ -1,0 +1,347 @@
+basePath: /
+definitions:
+  dto.CreateTemplateRequest:
+    properties:
+      body:
+        type: string
+      channel:
+        type: string
+      name:
+        type: string
+      subject:
+        type: string
+    required:
+    - body
+    - channel
+    - name
+    - subject
+    type: object
+  dto.NotificationResponse:
+    properties:
+      body:
+        type: string
+      channel:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties: true
+        type: object
+      read_at:
+        type: string
+      sent_at:
+        type: string
+      status:
+        type: string
+      template_id:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  dto.PaginatedNotificationResponse:
+    properties:
+      notifications:
+        items:
+          $ref: '#/definitions/dto.NotificationResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  dto.PaginatedTemplateResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      templates:
+        items:
+          $ref: '#/definitions/dto.TemplateResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  dto.SendNotificationRequest:
+    properties:
+      body:
+        type: string
+      channel:
+        type: string
+      metadata:
+        additionalProperties: true
+        type: object
+      template_id:
+        type: string
+      title:
+        type: string
+      user_id:
+        type: string
+    required:
+    - channel
+    - title
+    - user_id
+    type: object
+  dto.TemplateResponse:
+    properties:
+      body:
+        type: string
+      channel:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      subject:
+        type: string
+      updated_at:
+        type: string
+    type: object
+host: localhost:8085
+info:
+  contact: {}
+  description: Notification microservice with email, SMS, and push support
+  title: Notification Service API
+  version: "1.0"
+paths:
+  /api/v1/notifications/{id}:
+    get:
+      description: Retrieve a single notification by its ID
+      parameters:
+      - description: Notification ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NotificationResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a notification by ID
+      tags:
+      - notifications
+  /api/v1/notifications/{id}/read:
+    put:
+      description: Mark a specific notification as read
+      parameters:
+      - description: Notification ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NotificationResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Mark notification as read
+      tags:
+      - notifications
+  /api/v1/notifications/send:
+    post:
+      consumes:
+      - application/json
+      description: Send a notification via email, SMS, or push channel
+      parameters:
+      - description: Notification details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SendNotificationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.NotificationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Send a notification
+      tags:
+      - notifications
+  /api/v1/notifications/user/{userId}:
+    get:
+      description: Retrieve paginated notifications for a specific user
+      parameters:
+      - description: User ID (UUID)
+        in: path
+        name: userId
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PaginatedNotificationResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get notifications for a user
+      tags:
+      - notifications
+  /api/v1/templates:
+    get:
+      description: Retrieve paginated list of notification templates
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PaginatedTemplateResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List notification templates
+      tags:
+      - templates
+    post:
+      consumes:
+      - application/json
+      description: Create a new notification template with placeholders
+      parameters:
+      - description: Template details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTemplateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.TemplateResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a notification template
+      tags:
+      - templates
+  /api/v1/templates/{id}:
+    get:
+      description: Retrieve a single notification template by its ID
+      parameters:
+      - description: Template ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TemplateResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a template by ID
+      tags:
+      - templates
+securityDefinitions:
+  BearerAuth:
+    description: Enter "Bearer {token}" (include the word Bearer and a space before
+      your token)
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
